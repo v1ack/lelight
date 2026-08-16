@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import DeviceInfo
 
 from .connector import App
 from .connector_bless import BlessBackend
-from .const import DOMAIN
+from .const import DOMAIN, LIGHT_MODE_COLOR_TEMP
 from .encoder import Commands
 
 logger = getLogger(DOMAIN)
@@ -33,14 +33,9 @@ class LeLight(LightEntity):
     min_color_temp_kelvin = 3000
     max_color_temp_kelvin = 6400
 
-    unique_id = "lelight_light"
-    color_mode = ColorMode.COLOR_TEMP
-    supported_color_modes = {
-        ColorMode.COLOR_TEMP,
-    }
-
-    def __init__(self, host: str) -> None:
+    def __init__(self, host: str, light_mode: str) -> None:
         self._host = host
+        self._light_mode = light_mode
         self._state = False
         self.app = App(host, BlessBackend())
 
@@ -55,12 +50,30 @@ class LeLight(LightEntity):
         return f"LeLight {self._host}"
 
     @property
+    def unique_id(self) -> str:
+        return f"lelight_{self._host}_{self._light_mode}"
+
+    @property
+    def color_mode(self) -> ColorMode:
+        if self._light_mode == LIGHT_MODE_COLOR_TEMP:
+            return ColorMode.COLOR_TEMP
+        return ColorMode.BRIGHTNESS
+
+    @property
+    def supported_color_modes(self) -> set[ColorMode]:
+        if self._light_mode == LIGHT_MODE_COLOR_TEMP:
+            return {ColorMode.COLOR_TEMP}
+        return {ColorMode.BRIGHTNESS}
+
+    @property
     def brightness(self):
         return normalize_value(self._brightness, 1000, 255)
 
     @property
     def color_temp_kelvin(self) -> int | None:
-        return self._temp
+        if self._light_mode == LIGHT_MODE_COLOR_TEMP:
+            return self._temp
+        return None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         if not self._state:
@@ -72,9 +85,11 @@ class LeLight(LightEntity):
             self._brightness = normalize_value(kwargs[ATTR_BRIGHTNESS], 255, 1000)
             await self.app.send(Commands.bright(self._brightness))
 
-        if ATTR_COLOR_TEMP_KELVIN in kwargs:
+        if (
+            self._light_mode == LIGHT_MODE_COLOR_TEMP
+            and ATTR_COLOR_TEMP_KELVIN in kwargs
+        ):
             self._temp = kwargs[ATTR_COLOR_TEMP_KELVIN]
-
             await self.app.send(Commands.temp(self._temp))
 
     async def async_turn_off(self, **kwargs: Any) -> None:

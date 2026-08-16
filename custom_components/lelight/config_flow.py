@@ -5,11 +5,26 @@ import voluptuous as vol
 from homeassistant import config_entries, exceptions
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import (
+    CONF_LIGHT_MODE,
+    DOMAIN,
+    LIGHT_MODE_BRIGHTNESS,
+    LIGHT_MODE_COLOR_TEMP,
+)
 
 logger = getLogger(DOMAIN)
 
-DATA_SCHEMA = vol.Schema({vol.Required("host"): str})
+DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required("host"): str,
+        vol.Required(CONF_LIGHT_MODE, default=LIGHT_MODE_BRIGHTNESS): vol.In(
+            {
+                LIGHT_MODE_BRIGHTNESS: "调光灯",
+                LIGHT_MODE_COLOR_TEMP: "色温灯",
+            }
+        ),
+    }
+)
 
 
 async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:

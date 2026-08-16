@@ -13,7 +13,7 @@
     "lelight"
   ],
   "requirements": [
-    "bless~=0.2.6",
+    "bless==0.3.0",
     "dbus-next==0.2.3"
   ],
   "version": "0.3.0"

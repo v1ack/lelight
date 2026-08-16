@@ -5,7 +5,8 @@
       "user": {
         "title": "Init connection",
         "data": {
-          "host": "ID from LeLight App"
+          "host": "ID from LeLight App",
+          "light_mode": "Light type"
         }
       }
     }
