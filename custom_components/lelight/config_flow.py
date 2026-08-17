@@ -6,6 +6,7 @@ from homeassistant import config_entries, exceptions
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CONF_GROUP_ID,
     CONF_LIGHT_MODE,
     DOMAIN,
     LIGHT_MODE_BRIGHTNESS,
@@ -17,6 +18,9 @@ logger = getLogger(DOMAIN)
 DATA_SCHEMA = vol.Schema(
     {
         vol.Required("host"): str,
+        vol.Required(CONF_GROUP_ID, default=0): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=255)
+        ),
         vol.Required(CONF_LIGHT_MODE, default=LIGHT_MODE_BRIGHTNESS): vol.In(
             {
                 LIGHT_MODE_BRIGHTNESS: "调光灯",

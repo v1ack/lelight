@@ -81,8 +81,8 @@ class Encryptor:
         self.messageId = 0
         self.messagesSalt = mac
 
-    def message(self, command: Command):
-        data = self._message(command.command, command.value)
+    def message(self, command: Command, group_id: int = 0):
+        data = self._message(command.command, command.value, group_id)
         return Message(data=data)
 
     def _message(self, command: int, message: List[int], group_id: int = 0):

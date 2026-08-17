@@ -1,7 +1,7 @@
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_LIGHT_MODE, DOMAIN, LIGHT_MODE_BRIGHTNESS
+from .const import CONF_GROUP_ID, CONF_LIGHT_MODE, DOMAIN, LIGHT_MODE_BRIGHTNESS
 from .light import LeLight
 
 PLATFORMS: list[str] = ["light"]
@@ -9,7 +9,9 @@ PLATFORMS: list[str] = ["light"]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = LeLight(
-        entry.data["host"], entry.data.get(CONF_LIGHT_MODE, LIGHT_MODE_BRIGHTNESS)
+        entry.data["host"],
+        entry.data.get(CONF_LIGHT_MODE, LIGHT_MODE_BRIGHTNESS),
+        entry.data.get(CONF_GROUP_ID, 0),
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

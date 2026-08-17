@@ -33,11 +33,12 @@ class LeLight(LightEntity):
     min_color_temp_kelvin = 3000
     max_color_temp_kelvin = 6400
 
-    def __init__(self, host: str, light_mode: str) -> None:
+    def __init__(self, host: str, light_mode: str, group_id: int) -> None:
         self._host = host
         self._light_mode = light_mode
+        self._group_id = group_id
         self._state = False
-        self.app = App(host, BlessBackend())
+        self.app = App(host, BlessBackend(), group_id)
 
         # brightness from 0 to 1000 (device format)
         self._brightness = 1000
@@ -51,7 +52,7 @@ class LeLight(LightEntity):
 
     @property
     def unique_id(self) -> str:
-        return f"lelight_{self._host}_{self._light_mode}"
+        return f"lelight_{self._host}_{self._light_mode}_{self._group_id}"
 
     @property
     def color_mode(self) -> ColorMode:
@@ -110,7 +111,7 @@ class LeLight(LightEntity):
     def device_info(self) -> DeviceInfo | None:
         return {
             "identifiers": {(DOMAIN, self._host)},
-            "name": f"lelight lamp {self._host}",
+            "name": f"lelight lamp {self._host} group {self._group_id}",
             "sw_version": "none",
             "model": "lelight lamp",
             "manufacturer": "lelight",
