@@ -101,7 +101,7 @@ class Encryptor:
         if group_id == -1:
             group_id = 0
 
-        data[6] = group_id
+        data[6] = b(group_id)
         data[7] = b(self.messageId)
         data[8] = b(command)
         data[9] = len(message)
