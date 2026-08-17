@@ -1,4 +1,5 @@
 from logging import getLogger
+from hashlib import sha1
 from typing import Any
 
 import voluptuous as vol
@@ -7,6 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_GROUP_ID,
+    CONF_GROUP_NAME,
     CONF_LIGHT_MODE,
     DOMAIN,
     LIGHT_MODE_BRIGHTNESS,
@@ -18,7 +20,8 @@ logger = getLogger(DOMAIN)
 DATA_SCHEMA = vol.Schema(
     {
         vol.Required("host"): str,
-        vol.Required(CONF_GROUP_ID, default=0): vol.All(
+        vol.Optional(CONF_GROUP_NAME, default=""): str,
+        vol.Optional(CONF_GROUP_ID, default=0): vol.All(
             vol.Coerce(int), vol.Range(min=0, max=255)
         ),
         vol.Required(CONF_LIGHT_MODE, default=LIGHT_MODE_BRIGHTNESS): vol.In(
@@ -31,11 +34,22 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
+def group_id_from_name(group_name: str) -> int:
+    group_hash = sha1(group_name.strip().lower().encode("utf-8")).digest()
+    return group_hash[0] % 255 + 1
+
+
 async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
-    if len(data["host"].strip()) != 8:
+    data["host"] = data["host"].strip()
+    data[CONF_GROUP_NAME] = data.get(CONF_GROUP_NAME, "").strip()
+
+    if len(data["host"]) != 8:
         raise InvalidHost("Host name must be 8 characters long")
 
-    return {"title": data["host"].strip()}
+    if data.get(CONF_GROUP_ID, 0) == 0 and data[CONF_GROUP_NAME]:
+        data[CONF_GROUP_ID] = group_id_from_name(data[CONF_GROUP_NAME])
+
+    return {"title": data["host"]}
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):

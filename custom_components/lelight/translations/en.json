@@ -6,6 +6,7 @@
         "title": "Init connection",
         "data": {
           "host": "ID from LeLight App",
+          "group_name": "Room / group name",
           "group_id": "Group ID",
           "light_mode": "Light type"
         }
