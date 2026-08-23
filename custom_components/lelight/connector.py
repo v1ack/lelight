@@ -1,5 +1,4 @@
 from abc import abstractmethod
-from asyncio import sleep
 
 from .encoder import Command, Encryptor, Message
 

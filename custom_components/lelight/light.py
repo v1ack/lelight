@@ -10,6 +10,7 @@ from homeassistant.components.light import (
 )
 from homeassistant.helpers.entity import DeviceInfo
 
+from . import make_entity_unique_id
 from .connector import App
 from .connector_bless import BlessBackend
 from .const import DOMAIN, LIGHT_MODE_COLOR_TEMP
@@ -57,7 +58,7 @@ class LeLight(LightEntity):
 
     @property
     def unique_id(self) -> str:
-        return f"lelight_{self._host}_{self._light_mode}_{self._group_id}"
+        return make_entity_unique_id(self._host, self._group_id)
 
     @property
     def color_mode(self) -> ColorMode:
@@ -114,14 +115,14 @@ class LeLight(LightEntity):
 
     @cached_property
     def device_info(self) -> DeviceInfo | None:
-        return {
-            "identifiers": {(DOMAIN, f"{self._host}_{self._group_id}")},
-            "name": f"lelight lamp {self._host} group {self._group_id}",
-            "suggested_area": self._group_name or None,
-            "sw_version": "none",
-            "model": "lelight lamp",
-            "manufacturer": "lelight",
-        }
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{self._host}_{self._group_id}")},
+            name=f"lelight lamp {self._host} group {self._group_id}",
+            suggested_area=self._group_name or None,
+            sw_version="none",
+            model="lelight lamp",
+            manufacturer="lelight",
+        )
 
     async def async_removed_from_registry(self) -> None:
         await self.app.backend.close()

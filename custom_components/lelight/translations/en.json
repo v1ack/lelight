@@ -3,13 +3,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Init connection",
+        "title": "Set up LeLight",
         "data": {
-          "host": "ID from LeLight App",
-          "group_name": "Room / group name",
+          "host": "ID from LeLight app",
+          "group_name": "Room or group name",
           "group_id": "Group ID",
           "light_mode": "Light type"
         }
+      }
+    }
+  },
+  "selector": {
+    "light_type": {
+      "options": {
+        "brightness": "Brightness only",
+        "color_temp": "Brightness and color temperature"
       }
     }
   }

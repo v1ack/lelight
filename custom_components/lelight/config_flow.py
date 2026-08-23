@@ -5,6 +5,13 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries, exceptions
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from .const import (
     CONF_GROUP_ID,
@@ -21,14 +28,25 @@ DATA_SCHEMA = vol.Schema(
     {
         vol.Required("host"): str,
         vol.Optional(CONF_GROUP_NAME, default=""): str,
-        vol.Optional(CONF_GROUP_ID, default=0): vol.All(
-            vol.Coerce(int), vol.Range(min=0, max=255)
+        vol.Optional(CONF_GROUP_ID, default=0): NumberSelector(
+            NumberSelectorConfig(
+                min=0,
+                max=255,
+                step=1,
+                mode=NumberSelectorMode.BOX,
+            )
         ),
-        vol.Required(CONF_LIGHT_MODE, default=LIGHT_MODE_BRIGHTNESS): vol.In(
-            {
-                LIGHT_MODE_BRIGHTNESS: "调光灯",
-                LIGHT_MODE_COLOR_TEMP: "色温灯",
-            }
+        vol.Required(
+            CONF_LIGHT_MODE,
+            default=LIGHT_MODE_BRIGHTNESS,
+        ): SelectSelector(
+            SelectSelectorConfig(
+                options=[
+                    LIGHT_MODE_BRIGHTNESS,
+                    LIGHT_MODE_COLOR_TEMP,
+                ],
+                translation_key="light_type",
+            )
         ),
     }
 )
@@ -47,6 +65,7 @@ async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
         raise InvalidHost("Host name must be 8 characters long")
 
     if data.get(CONF_GROUP_ID, 0) == 0 and data[CONF_GROUP_NAME]:
+        data[CONF_GROUP_ID] = int(data.get(CONF_GROUP_ID, 0))
         data[CONF_GROUP_ID] = group_id_from_name(data[CONF_GROUP_NAME])
 
     return {"title": data["host"]}
@@ -55,7 +74,7 @@ async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Hello World."""
 
-    VERSION = 1
+    VERSION = 2
     CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_PUSH
 
     async def async_step_user(self, user_input=None):

@@ -6,9 +6,9 @@
   ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/v1ack/ha-lelight/README.md",
+  "documentation": "https://github.com/v1ack/lelight/blob/master/README.md",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/v1ack/ha-lelight/issues",
+  "issue_tracker": "https://github.com/v1ack/lelight/issues",
   "loggers": [
     "lelight"
   ],
@@ -16,5 +16,5 @@
     "bless==0.3.0",
     "dbus-next==0.2.3"
   ],
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

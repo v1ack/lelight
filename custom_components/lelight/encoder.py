@@ -28,11 +28,11 @@ def b(x: int) -> int:
         return x & -1
 
 
-def list_to_bytes_str(x: [int]) -> str:
+def list_to_bytes_str(x: list[int]) -> str:
     return "".join(int_to_bytes(i).hex() for i in x).upper()
 
 
-def int_list_to_hex(x: [int]) -> bytearray:
+def int_list_to_hex(x: list[int]) -> bytearray:
     return bytearray.fromhex(list_to_bytes_str(x))
 
 
@@ -44,7 +44,7 @@ def checksum(data: List[int]) -> int:
     return byte
 
 
-def encode(salt: int, data: List[int]) -> [int]:
+def encode(salt: int, data: List[int]) -> list[int]:
     res = [0] * len(data)
     for i in range(len(data)):
         res[i] = data[i] if i < 10 else b(data[i] ^ ABC[salt & 15])
@@ -54,7 +54,7 @@ def encode(salt: int, data: List[int]) -> [int]:
 @dataclass
 class Command:
     command: int
-    value: [int]
+    value: list[int]
 
 
 @dataclass
