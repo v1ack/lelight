@@ -5,16 +5,12 @@
     "@v1ack"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": ["bluetooth"],
   "documentation": "https://github.com/v1ack/lelight/blob/master/README.md",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/v1ack/lelight/issues",
   "loggers": [
     "lelight"
-  ],
-  "requirements": [
-    "bless==0.3.0",
-    "dbus-next==0.2.3"
   ],
   "version": "0.4.0"
 }

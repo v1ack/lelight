@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import DeviceInfo
 
 from . import make_entity_unique_id
 from .connector import App
-from .connector_bless import BlessBackend
+from .connector_bluez import BlueZBackend
 from .const import DOMAIN, LIGHT_MODE_COLOR_TEMP
 from .encoder import Commands
 
@@ -41,7 +41,7 @@ class LeLight(LightEntity):
         self._light_mode = light_mode
         self._group_id = group_id
         self._state = False
-        self.app = App(host, BlessBackend(), group_id)
+        self.app = App(host, BlueZBackend(), group_id)
 
         # brightness from 0 to 1000 (device format)
         self._brightness = 1000
