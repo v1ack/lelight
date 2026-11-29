@@ -7,7 +7,6 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_GROUP_ID,
-    CONF_GROUP_NAME,
     CONF_LIGHT_MODE,
     DOMAIN,
     LIGHT_MODE_COLOR_TEMP,
@@ -32,7 +31,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         data.setdefault(CONF_LIGHT_MODE, LIGHT_MODE_COLOR_TEMP)
         data.setdefault(CONF_GROUP_ID, 0)
-        data.setdefault(CONF_GROUP_NAME, "")
 
         host = data["host"]
         group_id = data[CONF_GROUP_ID]
@@ -85,7 +83,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data["host"],
         entry.data.get(CONF_LIGHT_MODE, LIGHT_MODE_COLOR_TEMP),
         entry.data.get(CONF_GROUP_ID, 0),
-        entry.data.get(CONF_GROUP_NAME, ""),
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

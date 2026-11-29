@@ -15,7 +15,6 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_GROUP_ID,
-    CONF_GROUP_NAME,
     CONF_LIGHT_MODE,
     DOMAIN,
     LIGHT_MODE_BRIGHTNESS,
@@ -27,7 +26,6 @@ logger = getLogger(DOMAIN)
 DATA_SCHEMA = vol.Schema(
     {
         vol.Required("host"): str,
-        vol.Optional(CONF_GROUP_NAME, default=""): str,
         vol.Optional(CONF_GROUP_ID, default=0): NumberSelector(
             NumberSelectorConfig(
                 min=0,
@@ -52,21 +50,12 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
-def group_id_from_name(group_name: str) -> int:
-    group_hash = sha1(group_name.strip().lower().encode("utf-8")).digest()
-    return group_hash[0] % 255 + 1
-
 
 async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
     data["host"] = data["host"].strip()
-    data[CONF_GROUP_NAME] = data.get(CONF_GROUP_NAME, "").strip()
 
     if len(data["host"]) != 8:
         raise InvalidHost("Host name must be 8 characters long")
-
-    if data.get(CONF_GROUP_ID, 0) == 0 and data[CONF_GROUP_NAME]:
-        data[CONF_GROUP_ID] = int(data.get(CONF_GROUP_ID, 0))
-        data[CONF_GROUP_ID] = group_id_from_name(data[CONF_GROUP_NAME])
 
     return {"title": data["host"]}
 

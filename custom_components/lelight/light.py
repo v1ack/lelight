@@ -35,12 +35,11 @@ class LeLight(LightEntity):
     max_color_temp_kelvin = 6400
 
     def __init__(
-        self, host: str, light_mode: str, group_id: int, group_name: str
+        self, host: str, light_mode: str, group_id: int
     ) -> None:
         self._host = host
         self._light_mode = light_mode
         self._group_id = group_id
-        self._group_name = group_name
         self._state = False
         self.app = App(host, BlessBackend(), group_id)
 
@@ -52,9 +51,7 @@ class LeLight(LightEntity):
 
     @cached_property
     def name(self) -> str:
-        if self._group_name:
-            return f"LeLight {self._group_name}"
-        return f"LeLight {self._host}"
+        return f"LeLight {self._host} group {self._group_id}"
 
     @property
     def unique_id(self) -> str:
@@ -118,7 +115,6 @@ class LeLight(LightEntity):
         return DeviceInfo(
             identifiers={(DOMAIN, f"{self._host}_{self._group_id}")},
             name=f"lelight lamp {self._host} group {self._group_id}",
-            suggested_area=self._group_name or None,
             sw_version="none",
             model="lelight lamp",
             manufacturer="lelight",
