@@ -28,11 +28,11 @@ def b(x: int) -> int:
         return x & -1
 
 
-def list_to_bytes_str(x: [int]) -> str:
+def list_to_bytes_str(x: list[int]) -> str:
     return "".join(int_to_bytes(i).hex() for i in x).upper()
 
 
-def int_list_to_hex(x: [int]) -> bytearray:
+def int_list_to_hex(x: list[int]) -> bytearray:
     return bytearray.fromhex(list_to_bytes_str(x))
 
 
@@ -44,7 +44,7 @@ def checksum(data: List[int]) -> int:
     return byte
 
 
-def encode(salt: int, data: List[int]) -> [int]:
+def encode(salt: int, data: List[int]) -> list[int]:
     res = [0] * len(data)
     for i in range(len(data)):
         res[i] = data[i] if i < 10 else b(data[i] ^ ABC[salt & 15])
@@ -54,7 +54,7 @@ def encode(salt: int, data: List[int]) -> [int]:
 @dataclass
 class Command:
     command: int
-    value: [int]
+    value: list[int]
 
 
 @dataclass
@@ -81,8 +81,8 @@ class Encryptor:
         self.messageId = 0
         self.messagesSalt = mac
 
-    def message(self, command: Command):
-        data = self._message(command.command, command.value)
+    def message(self, command: Command, group_id: int = 0):
+        data = self._message(command.command, command.value, group_id)
         return Message(data=data)
 
     def _message(self, command: int, message: List[int], group_id: int = 0):
@@ -101,7 +101,7 @@ class Encryptor:
         if group_id == -1:
             group_id = 0
 
-        data[6] = group_id
+        data[6] = b(group_id)
         data[7] = b(self.messageId)
         data[8] = b(command)
         data[9] = len(message)

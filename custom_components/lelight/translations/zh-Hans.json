@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "设置 LeLight",
+        "data": {
+          "host": "LeLight 应用中的 ID",
+          "group_name": "房间或分组名称",
+          "group_id": "分组 ID",
+          "light_mode": "灯具类型"
+        }
+      }
+    }
+  },
+  "selector": {
+    "light_type": {
+      "options": {
+        "brightness": "调光灯",
+        "color_temp": "色温灯"
+      }
+    }
+  }
+}

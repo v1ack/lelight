@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Настройка LeLight",
+        "data": {
+          "host": "ID из приложения LeLight",
+          "group_name": "Название комнаты или группы",
+          "group_id": "ID группы",
+          "light_mode": "Тип лампы"
+        }
+      }
+    }
+  },
+  "selector": {
+    "light_type": {
+      "options": {
+        "brightness": "Только яркость",
+        "color_temp": "Яркость и цветовая температура"
+      }
+    }
+  }
+}
