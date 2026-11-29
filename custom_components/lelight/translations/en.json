@@ -6,11 +6,17 @@
         "title": "Set up LeLight",
         "data": {
           "host": "ID from LeLight app",
-          "group_name": "Room or group name",
           "group_id": "Group ID",
           "light_mode": "Light type"
         }
       }
+    },
+    "error": {
+      "invalid_host": "Enter an ID with exactly eight hexadecimal characters (0–9, A–F).",
+      "invalid_group_id": "Enter a whole number between 0 and 255."
+    },
+    "abort": {
+      "already_configured": "This LeLight ID and group are already configured."
     }
   },
   "selector": {

@@ -1,5 +1,5 @@
+from asyncio import Lock
 from functools import cached_property
-from logging import getLogger
 from typing import Any
 
 from homeassistant.components.light import (
@@ -10,43 +10,31 @@ from homeassistant.components.light import (
 )
 from homeassistant.helpers.entity import DeviceInfo
 
-from . import make_entity_unique_id
-from .connector import App
-from .connector_bluez import BlueZBackend
-from .const import DOMAIN, LIGHT_MODE_COLOR_TEMP
+from .connector import App, BtBackend
+from .const import LIGHT_MODE_COLOR_TEMP, make_device_identifier, make_entity_unique_id
 from .encoder import Commands
-
-logger = getLogger(DOMAIN)
 
 
 async def async_setup_entry(hass, config_entry, async_add_entities):
-    # Получаем ссылку на родительский класс нашей интеграции из конфигурации модуля.
-    light = hass.data[DOMAIN][config_entry.entry_id]
-    async_add_entities([light])
-
-
-def normalize_value(value: int, max: int, new_max: int) -> int:
-    """Normalize value to new range."""
-    return int(value * new_max / max)
+    async_add_entities([config_entry.runtime_data])
 
 
 class LeLight(LightEntity):
+    _attr_assumed_state = True
+    _attr_should_poll = False
     min_color_temp_kelvin = 3000
     max_color_temp_kelvin = 6400
 
     def __init__(
-        self, host: str, light_mode: str, group_id: int
+        self, host: str, light_mode: str, group_id: int, backend: BtBackend
     ) -> None:
         self._host = host
         self._light_mode = light_mode
         self._group_id = group_id
         self._state = False
-        self.app = App(host, BlueZBackend(), group_id)
-
-        # brightness from 0 to 1000 (device format)
-        self._brightness = 1000
-
-        # temp in kelvin from 3000 to 6400 (device format)
+        self.app = App(host, backend, group_id)
+        self._command_lock = Lock()
+        self._brightness = 255
         self._temp = 4700
 
     @cached_property
@@ -70,8 +58,8 @@ class LeLight(LightEntity):
         return {ColorMode.BRIGHTNESS}
 
     @property
-    def brightness(self):
-        return normalize_value(self._brightness, 1000, 255)
+    def brightness(self) -> int:
+        return self._brightness
 
     @property
     def color_temp_kelvin(self) -> int | None:
@@ -80,31 +68,34 @@ class LeLight(LightEntity):
         return None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        if not self._state:
-            await self.app.send(Commands.turn_on())
-        logger.debug(f"lamp turn_on: {kwargs}")
-        self._state = True
+        async with self._command_lock:
+            brightness = kwargs.get(ATTR_BRIGHTNESS)
+            temperature = (
+                kwargs.get(ATTR_COLOR_TEMP_KELVIN)
+                if self._light_mode == LIGHT_MODE_COLOR_TEMP
+                else None
+            )
 
-        if ATTR_BRIGHTNESS in kwargs:
-            self._brightness = normalize_value(kwargs[ATTR_BRIGHTNESS], 255, 1000)
-            await self.app.send(Commands.bright(self._brightness))
+            if not self._state or (brightness is None and temperature is None):
+                await self.app.send(Commands.turn_on())
+                self._state = True
+                self.async_write_ha_state()
 
-        if (
-            self._light_mode == LIGHT_MODE_COLOR_TEMP
-            and ATTR_COLOR_TEMP_KELVIN in kwargs
-        ):
-            self._temp = kwargs[ATTR_COLOR_TEMP_KELVIN]
-            await self.app.send(Commands.temp(self._temp))
+            if brightness is not None:
+                await self.app.send(Commands.bright(brightness * 1000 // 255))
+                self._brightness = brightness
+                self.async_write_ha_state()
+
+            if temperature is not None:
+                await self.app.send(Commands.temp(temperature))
+                self._temp = temperature
+                self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.app.send(Commands.turn_off())
-        self._state = False
-
-    def update(self) -> None:
-        """Fetch new state data for this light.
-
-        This is the only method that should fetch new data for Home Assistant.
-        """
+        async with self._command_lock:
+            await self.app.send(Commands.turn_off())
+            self._state = False
+            self.async_write_ha_state()
 
     @property
     def is_on(self) -> bool:
@@ -113,12 +104,9 @@ class LeLight(LightEntity):
     @cached_property
     def device_info(self) -> DeviceInfo | None:
         return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._host}_{self._group_id}")},
+            identifiers={make_device_identifier(self._host, self._group_id)},
             name=f"lelight lamp {self._host} group {self._group_id}",
             sw_version="none",
             model="lelight lamp",
             manufacturer="lelight",
         )
-
-    async def async_removed_from_registry(self) -> None:
-        await self.app.backend.close()

@@ -26,9 +26,3 @@ class App:
 
     async def send(self, command: Command):
         await self.backend.send_message(self._make_message(command))
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        self.backend.close()

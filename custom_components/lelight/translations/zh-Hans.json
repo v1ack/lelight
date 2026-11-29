@@ -5,11 +5,17 @@
         "title": "设置 LeLight",
         "data": {
           "host": "LeLight 应用中的 ID",
-          "group_name": "房间或分组名称",
           "group_id": "分组 ID",
           "light_mode": "灯具类型"
         }
       }
+    },
+    "error": {
+      "invalid_host": "请输入由八个十六进制字符（0–9、A–F）组成的 ID。",
+      "invalid_group_id": "请输入 0 到 255 之间的整数。"
+    },
+    "abort": {
+      "already_configured": "此 LeLight ID 和分组已配置。"
     }
   },
   "selector": {

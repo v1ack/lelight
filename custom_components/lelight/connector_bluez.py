@@ -1,11 +1,17 @@
-import asyncio
-from asyncio import Lock, sleep
+from asyncio import Lock, sleep, timeout
 from logging import getLogger
 
-from dbus_fast import Variant
+from dbus_fast import (
+    AuthError,
+    DBusError,
+    InterfaceNotFoundError,
+    InvalidAddressError,
+    Variant,
+)
 from dbus_fast.aio import MessageBus
 from dbus_fast.constants import BusType, PropertyAccess
-from dbus_fast.service import ServiceInterface, dbus_method, dbus_property
+from dbus_fast.service import ServiceInterface, dbus_property, method
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 from .connector import BtBackend
@@ -21,6 +27,9 @@ ADVERTISING_MANAGER_INTERFACE = "org.bluez.LEAdvertisingManager1"
 ADVERTISEMENT_INTERFACE = "org.bluez.LEAdvertisement1"
 
 ADVERTISEMENT_PATH = "/org/lelight/advertisement0"
+ADVERTISING_INTERVAL_MS = 100
+ADVERTISING_WINDOW_SECONDS = 0.5
+DBUS_TIMEOUT = 10
 
 
 class Advertisement(ServiceInterface):
@@ -42,7 +51,15 @@ class Advertisement(ServiceInterface):
     def ManufacturerData(self) -> "a{qv}":
         return self._manufacturer_data
 
-    @dbus_method()
+    @dbus_property(access=PropertyAccess.READ)
+    def MinInterval(self) -> "u":
+        return ADVERTISING_INTERVAL_MS
+
+    @dbus_property(access=PropertyAccess.READ)
+    def MaxInterval(self) -> "u":
+        return ADVERTISING_INTERVAL_MS
+
+    @method()
     def Release(self):
         logger.debug("advertisement released")
 
@@ -77,7 +94,7 @@ async def find_adapter(bus: MessageBus) -> str:
         if ADVERTISING_MANAGER_INTERFACE in interfaces:
             return path
 
-    raise RuntimeError(
+    raise HomeAssistantError(
         "No Bluetooth adapter with LE advertising support found"
     )
 
@@ -90,14 +107,11 @@ class BlueZServer:
         self.iface = None
         self.adv: Advertisement | None = None
 
-        self.setup_task = asyncio.create_task(self.setup())
-
     async def setup(self) -> None:
         logger.debug("setting up BlueZ advertising backend")
 
-        self.bus = await MessageBus(
-            bus_type=BusType.SYSTEM,
-        ).connect()
+        self.bus = MessageBus(bus_type=BusType.SYSTEM)
+        await self.bus.connect()
 
         adapter_path = await find_adapter(self.bus)
 
@@ -125,11 +139,7 @@ class BlueZServer:
             self.adv,
         )
 
-    async def send_message(
-            self,
-            message: Message,
-            timeout: float = 0.5,
-    ) -> None:
+    async def send_message(self, message: Message) -> None:
         if self.bus is None or self.iface is None or self.adv is None:
             raise RuntimeError("BlueZ backend is not initialized")
 
@@ -141,59 +151,71 @@ class BlueZServer:
             message.manufacturer_data.hex(),
         )
 
-        await self.iface.call_register_advertisement(
-            ADVERTISEMENT_PATH,
-            {},
-        )
+        async with timeout(DBUS_TIMEOUT):
+            await self.iface.call_register_advertisement(ADVERTISEMENT_PATH, {})
 
         try:
-            logger.debug("advertising")
-            await sleep(timeout)
+            logger.debug("advertising for %.2f seconds", ADVERTISING_WINDOW_SECONDS)
+            await sleep(ADVERTISING_WINDOW_SECONDS)
         finally:
             logger.debug("unregistering advertisement")
 
-            await self.iface.call_unregister_advertisement(
-                ADVERTISEMENT_PATH,
-            )
+            async with timeout(DBUS_TIMEOUT):
+                await self.iface.call_unregister_advertisement(ADVERTISEMENT_PATH)
 
             logger.debug("unadvertising")
 
-    async def stop(self) -> None:
-        await self.setup_task
-
-        if self.bus is None:
-            return
-
-        if self.adv is not None:
-            try:
-                self.bus.unexport(
-                    ADVERTISEMENT_PATH,
-                    self.adv,
-                )
-            except Exception:
-                logger.exception("failed to unexport advertisement")
-
-        self.bus.disconnect()
-
+    def stop(self) -> None:
+        bus, advertisement = self.bus, self.adv
         self.bus = None
         self.iface = None
         self.adv = None
 
+        if bus is not None:
+            try:
+                if advertisement is not None:
+                    bus.unexport(ADVERTISEMENT_PATH, advertisement)
+            finally:
+                bus.disconnect()
+
 
 class BlueZBackend(BtBackend):
-    def __init__(self):
+    def __init__(self, adapter_lock: Lock) -> None:
         self.server = BlueZServer(name="ble_lelight")
-        self.lock = Lock()
+        self._adapter_lock = adapter_lock
+        self._closed = False
 
-    async def close(self):
-        await self.server.stop()
+    async def close(self) -> None:
+        self._closed = True
+        async with self._adapter_lock:
+            self.server.stop()
 
-    async def send_message(self, message: Message):
-        await self.server.setup_task
-
-        async with self.lock:
-            for _ in range(2):
-                await self.server.send_message(
-                    message,
-                    timeout=0.25,
-                )
+    async def send_message(self, message: Message) -> None:
+        async with self._adapter_lock:
+            if self._closed:
+                raise HomeAssistantError("The LeLight Bluetooth transport is closed")
+            try:
+                if self.server.bus is None:
+                    async with timeout(DBUS_TIMEOUT):
+                        await self.server.setup()
+                for _ in range(2):
+                    await self.server.send_message(message)
+            except BaseException as error:
+                # BlueZ releases registrations when the bus owner disconnects,
+                # including one whose registration reply we never received.
+                self.server.stop()
+                if isinstance(
+                    error,
+                    (
+                        AuthError,
+                        DBusError,
+                        EOFError,
+                        InterfaceNotFoundError,
+                        InvalidAddressError,
+                        OSError,
+                    ),
+                ):
+                    raise HomeAssistantError(
+                        f"LeLight Bluetooth send failed: {error}"
+                    ) from error
+                raise

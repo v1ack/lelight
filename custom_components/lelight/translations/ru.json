@@ -5,11 +5,17 @@
         "title": "Настройка LeLight",
         "data": {
           "host": "ID из приложения LeLight",
-          "group_name": "Название комнаты или группы",
           "group_id": "ID группы",
           "light_mode": "Тип лампы"
         }
       }
+    },
+    "error": {
+      "invalid_host": "Введите ID из восьми шестнадцатеричных символов (0–9, A–F).",
+      "invalid_group_id": "Введите целое число от 0 до 255."
+    },
+    "abort": {
+      "already_configured": "Этот ID LeLight и группа уже настроены."
     }
   },
   "selector": {

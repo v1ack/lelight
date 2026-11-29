@@ -1,10 +1,7 @@
-from logging import getLogger
-from hashlib import sha1
 from typing import Any
 
 import voluptuous as vol
-from homeassistant import config_entries, exceptions
-from homeassistant.core import HomeAssistant
+from homeassistant import config_entries
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -15,17 +12,20 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_GROUP_ID,
+    CONF_HOST,
     CONF_LIGHT_MODE,
+    CONFIG_ENTRY_VERSION,
     DOMAIN,
     LIGHT_MODE_BRIGHTNESS,
     LIGHT_MODE_COLOR_TEMP,
+    make_entity_unique_id,
+    normalize_group_id,
+    normalize_host,
 )
-
-logger = getLogger(DOMAIN)
 
 DATA_SCHEMA = vol.Schema(
     {
-        vol.Required("host"): str,
+        vol.Required(CONF_HOST): str,
         vol.Optional(CONF_GROUP_ID, default=0): NumberSelector(
             NumberSelectorConfig(
                 min=0,
@@ -50,40 +50,41 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
-
-async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
-    data["host"] = data["host"].strip()
-
-    if len(data["host"]) != 8:
-        raise InvalidHost("Host name must be 8 characters long")
-
-    return {"title": data["host"]}
-
-
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Hello World."""
+    """Configure a LeLight lamp or group."""
 
-    VERSION = 2
-    CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_PUSH
+    VERSION = CONFIG_ENTRY_VERSION
 
-    async def async_step_user(self, user_input=None):
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
         """Handle the initial step."""
         errors = {}
         if user_input is not None:
             try:
-                info = await validate_input(self.hass, user_input)
+                host = normalize_host(user_input[CONF_HOST])
+            except ValueError:
+                errors[CONF_HOST] = "invalid_host"
+            try:
+                group_id = normalize_group_id(user_input.get(CONF_GROUP_ID, 0))
+            except ValueError:
+                errors[CONF_GROUP_ID] = "invalid_group_id"
 
-                return self.async_create_entry(title=info["title"], data=user_input)
-            except InvalidHost:
-                errors["host"] = "cannot_connect"
-            except Exception:  # pylint: disable=broad-except
-                logger.exception("Unexpected exception")
-                errors["base"] = "unknown"
+            if not errors:
+                await self.async_set_unique_id(make_entity_unique_id(host, group_id))
+                self._abort_if_unique_id_configured()
+
+                # Older entries may still be waiting for migration.
+                for entry in self._async_current_entries():
+                    if (
+                        entry.data[CONF_HOST].strip().upper() == host
+                        and entry.data.get(CONF_GROUP_ID, 0) == group_id
+                    ):
+                        return self.async_abort(reason="already_configured")
+
+                data = {**user_input, CONF_HOST: host, CONF_GROUP_ID: group_id}
+                return self.async_create_entry(title=host, data=data)
 
         return self.async_show_form(
             step_id="user", data_schema=DATA_SCHEMA, errors=errors
         )
-
-
-class InvalidHost(exceptions.HomeAssistantError):
-    """Error to indicate there is an invalid hostname."""
