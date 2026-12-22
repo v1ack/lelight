@@ -1,0 +1,30 @@
+{
+  "title": "LeLight-BLE-Verbindung",
+  "config": {
+    "step": {
+      "user": {
+        "title": "LeLight einrichten",
+        "data": {
+          "host": "ID aus der LeLight-App",
+          "group_id": "Gruppen-ID",
+          "light_mode": "Leuchtentyp"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Gib eine ID mit genau acht Hexadezimalzeichen ein (0–9, A–F).",
+      "invalid_group_id": "Gib eine ganze Zahl zwischen 0 und 255 ein."
+    },
+    "abort": {
+      "already_configured": "Diese Kombination aus LeLight-ID und Gruppe ist bereits eingerichtet."
+    }
+  },
+  "selector": {
+    "light_type": {
+      "options": {
+        "brightness": "Nur Helligkeit",
+        "color_temp": "Helligkeit und Farbtemperatur"
+      }
+    }
+  }
+}
